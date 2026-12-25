@@ -23,7 +23,7 @@ Terraform module for managing Hetzner Cloud servers with full support for all pr
 ```hcl
 module "server" {
   source  = "danylomikula/server/hcloud"
-  version = "~> 3.0"
+  version = "~> 4.0"
 
   servers = {
     web-1 = {
@@ -62,7 +62,7 @@ module "network" {
 
 module "servers" {
   source  = "danylomikula/server/hcloud"
-  version = "~> 3.0"
+  version = "~> 4.0"
 
   servers = {
     app-01 = {
@@ -130,7 +130,7 @@ module "network" {
 # Create servers.
 module "server" {
   source  = "danylomikula/server/hcloud"
-  version = "~> 3.0"
+  version = "~> 4.0"
 
   servers = {
     web-1 = {
@@ -215,7 +215,7 @@ data "hcloud_image" "ubuntu_arm" {
 # Use in server configuration.
 module "servers" {
   source  = "danylomikula/server/hcloud"
-  version = "~> 3.0"
+  version = "~> 4.0"
 
   servers = {
     app-01 = {
@@ -262,7 +262,7 @@ The clean pattern is to **omit `networks` and `public_net`** for imported server
 ```hcl
 module "servers" {
   source  = "danylomikula/server/hcloud"
-  version = "~> 3.0"
+  version = "~> 4.0"
 
   servers = {
     # Imported server: networks and public_net are deliberately omitted,
@@ -317,14 +317,14 @@ The module uses `ignore_changes` for:
 
 | Name | Version |
 | ---- | ------- |
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.14.0 |
-| <a name="requirement_hcloud"></a> [hcloud](#requirement\_hcloud) | >= 1.66.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.16.0 |
+| <a name="requirement_hcloud"></a> [hcloud](#requirement\_hcloud) | >= 1.72.0 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
-| <a name="provider_hcloud"></a> [hcloud](#provider\_hcloud) | >= 1.66.0 |
+| <a name="provider_hcloud"></a> [hcloud](#provider\_hcloud) | >= 1.72.0 |
 
 ## Modules
 

@@ -1,6 +1,7 @@
 output "private_key_file" {
   description = "Path to the saved private key file."
   value       = module.ssh_key.private_key_file_path
+  sensitive   = true
 }
 
 output "network_id" {
@@ -29,4 +30,5 @@ output "ssh_connection_commands" {
     for name, ip in module.servers.server_ipv4_addresses :
     name => "ssh -i ${module.ssh_key.private_key_file_path} root@${ip}"
   }
+  sensitive = true
 }
