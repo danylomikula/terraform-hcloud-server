@@ -4,9 +4,9 @@ variable "servers" {
     server_type                = string
     location                   = optional(string)
     image                      = string
-    ssh_keys                   = optional(list(number), [])
+    ssh_keys                   = optional(list(string), []) # IDs or names.
     keep_disk                  = optional(bool, false)
-    iso                        = optional(number)
+    iso                        = optional(string) # ID or name.
     rescue                     = optional(string)
     backups                    = optional(bool, false)
     firewall_ids               = optional(list(number), [])
@@ -14,7 +14,7 @@ variable "servers" {
     user_data                  = optional(string)
     labels                     = optional(map(string), {})
     shutdown_before_deletion   = optional(bool, false)
-    ignore_remote_firewall_ids = optional(bool, false)
+    ignore_remote_firewall_ids = optional(bool, false) # Set to true if a firewall is applied from outside, for example by label selector.
     rebuild_protection         = optional(bool, false)
     delete_protection          = optional(bool, false)
 
@@ -31,6 +31,10 @@ variable "servers" {
       ipv4         = optional(number)
       ipv6         = optional(number)
     }))
+
+    timeouts = optional(object({
+      create = optional(string)
+    }))
   }))
   default = {}
 
@@ -45,8 +49,8 @@ variable "servers" {
 }
 
 variable "common_ssh_keys" {
-  description = "List of SSH key IDs to add to all servers in addition to per-server keys."
-  type        = list(number)
+  description = "List of SSH key IDs or names to add to all servers in addition to per-server keys."
+  type        = list(string)
   default     = []
 }
 

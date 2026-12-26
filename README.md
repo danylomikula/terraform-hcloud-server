@@ -159,6 +159,32 @@ module "server" {
 
 See [complete example](./examples/complete) for a full working configuration.
 
+### SSH Keys and ISO Images by Name
+
+`ssh_keys`, `common_ssh_keys` and `iso` accept IDs as well as names.
+
+```hcl
+module "server" {
+  source  = "danylomikula/server/hcloud"
+  version = "~> 4.0"
+
+  servers = {
+    installer = {
+      server_type = "cx23"
+      location    = "nbg1"
+      image       = "ubuntu-24.04"
+      ssh_keys    = ["my-laptop"]
+      iso         = "YOUR_ISO_NAME" # `hcloud iso list` shows the available names.
+
+      # The provider waits up to 90 minutes for a new server by default.
+      timeouts = {
+        create = "15m"
+      }
+    }
+  }
+}
+```
+
 ### Finding Available Server Types
 
 **Install hcloud CLI**:
@@ -194,22 +220,22 @@ hcloud image list --type system | grep ubuntu
 hcloud image list --type system | grep rocky
 ```
 
-### Dynamic Image Selection with Data Source
+### Image Selection with a Data Source
 
-Use `hcloud_image` data source to automatically select the latest image:
+Use the `hcloud_image` data source to find a system image by name, or the latest snapshot by label:
 
 ```hcl
-# Find latest Rocky Linux 9 for x86 architecture.
-data "hcloud_image" "rocky9" {
-  with_selector     = "os_flavor=rocky"
-  with_architecture = "x86"
-  most_recent       = true
-}
-
-# Find latest Ubuntu for ARM64.
+# System image for ARM64.
 data "hcloud_image" "ubuntu_arm" {
   name              = "ubuntu-24.04"
   with_architecture = "arm"
+}
+
+# Latest own snapshot with this label.
+data "hcloud_image" "golden" {
+  with_selector     = "role=web"
+  with_architecture = "x86"
+  most_recent       = true
 }
 
 # Use in server configuration.
@@ -220,27 +246,27 @@ module "servers" {
   servers = {
     app-01 = {
       server_type = "cx23"
-      image       = data.hcloud_image.rocky9.name  # Uses latest Rocky 9.
+      image       = data.hcloud_image.golden.id
       location    = "nbg1"
     }
 
     app-arm = {
       server_type = "cax11"  # ARM64 server.
-      image       = data.hcloud_image.ubuntu_arm.name
+      image       = data.hcloud_image.ubuntu_arm.id
       location    = "fsn1"
     }
   }
 }
 ```
 
+- `with_selector` matches only labels that you set on your own snapshots and backups. System images have no labels, so select them by `name`.
+- Snapshots have no name, so pass their `id`.
+- With `most_recent`, every newer snapshot changes the `id`, and a changed `image` **recreates the server**. For servers that must stay, set the `id` of a fixed snapshot instead.
+
 **Data source reference**: https://registry.terraform.io/providers/hetznercloud/hcloud/latest/docs/data-sources/image
 
-**Available selectors**:
-- `os_flavor=ubuntu` / `rocky` / `debian` / `fedora`
-- `os_version=24.04` / `9` / `12`
-
 **Architectures**:
-- `x86` - Standard Intel/AMD (cx, ccx series)
+- `x86` - Intel/AMD (cx, cpx and ccx series)
 - `arm` - ARM64 (cax series)
 
 ## Best Practices
@@ -342,8 +368,8 @@ No modules.
 | ---- | ----------- | ---- | ------- | :------: |
 | <a name="input_common_firewall_ids"></a> [common\_firewall\_ids](#input\_common\_firewall\_ids) | List of firewall IDs to apply to all servers in addition to per-server firewalls. | `list(number)` | `[]` | no |
 | <a name="input_common_labels"></a> [common\_labels](#input\_common\_labels) | Labels to apply to all servers in addition to per-server labels. | `map(string)` | `{}` | no |
-| <a name="input_common_ssh_keys"></a> [common\_ssh\_keys](#input\_common\_ssh\_keys) | List of SSH key IDs to add to all servers in addition to per-server keys. | `list(number)` | `[]` | no |
-| <a name="input_servers"></a> [servers](#input\_servers) | Map of server configurations keyed by friendly name. | <pre>map(object({<br/>    server_type                = string<br/>    location                   = optional(string)<br/>    image                      = string<br/>    ssh_keys                   = optional(list(number), [])<br/>    keep_disk                  = optional(bool, false)<br/>    iso                        = optional(number)<br/>    rescue                     = optional(string)<br/>    backups                    = optional(bool, false)<br/>    firewall_ids               = optional(list(number), [])<br/>    placement_group_id         = optional(number)<br/>    user_data                  = optional(string)<br/>    labels                     = optional(map(string), {})<br/>    shutdown_before_deletion   = optional(bool, false)<br/>    ignore_remote_firewall_ids = optional(bool, false)<br/>    rebuild_protection         = optional(bool, false)<br/>    delete_protection          = optional(bool, false)<br/><br/>    networks = optional(list(object({<br/>      network_id = optional(number)<br/>      subnet_id  = optional(string)<br/>      ip         = optional(string)<br/>      alias_ips  = optional(list(string), [])<br/>    })), [])<br/><br/>    public_net = optional(object({<br/>      ipv4_enabled = optional(bool, true)<br/>      ipv6_enabled = optional(bool, true)<br/>      ipv4         = optional(number)<br/>      ipv6         = optional(number)<br/>    }))<br/>  }))</pre> | `{}` | no |
+| <a name="input_common_ssh_keys"></a> [common\_ssh\_keys](#input\_common\_ssh\_keys) | List of SSH key IDs or names to add to all servers in addition to per-server keys. | `list(string)` | `[]` | no |
+| <a name="input_servers"></a> [servers](#input\_servers) | Map of server configurations keyed by friendly name. | <pre>map(object({<br/>    server_type                = string<br/>    location                   = optional(string)<br/>    image                      = string<br/>    ssh_keys                   = optional(list(string), []) # IDs or names.<br/>    keep_disk                  = optional(bool, false)<br/>    iso                        = optional(string) # ID or name.<br/>    rescue                     = optional(string)<br/>    backups                    = optional(bool, false)<br/>    firewall_ids               = optional(list(number), [])<br/>    placement_group_id         = optional(number)<br/>    user_data                  = optional(string)<br/>    labels                     = optional(map(string), {})<br/>    shutdown_before_deletion   = optional(bool, false)<br/>    ignore_remote_firewall_ids = optional(bool, false) # Set to true if a firewall is applied from outside, for example by label selector.<br/>    rebuild_protection         = optional(bool, false)<br/>    delete_protection          = optional(bool, false)<br/><br/>    networks = optional(list(object({<br/>      network_id = optional(number)<br/>      subnet_id  = optional(string)<br/>      ip         = optional(string)<br/>      alias_ips  = optional(list(string), [])<br/>    })), [])<br/><br/>    public_net = optional(object({<br/>      ipv4_enabled = optional(bool, true)<br/>      ipv6_enabled = optional(bool, true)<br/>      ipv4         = optional(number)<br/>      ipv6         = optional(number)<br/>    }))<br/><br/>    timeouts = optional(object({<br/>      create = optional(string)<br/>    }))<br/>  }))</pre> | `{}` | no |
 
 ## Outputs
 

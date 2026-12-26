@@ -20,6 +20,7 @@ locals {
       delete_protection          = server.delete_protection
       networks                   = server.networks
       public_net                 = server.public_net
+      timeouts                   = server.timeouts
     }
   }
 }
@@ -62,6 +63,13 @@ resource "hcloud_server" "this" {
       ipv6_enabled = public_net.value.ipv6_enabled
       ipv4         = public_net.value.ipv4
       ipv6         = public_net.value.ipv6
+    }
+  }
+
+  dynamic "timeouts" {
+    for_each = each.value.timeouts != null ? [each.value.timeouts] : []
+    content {
+      create = timeouts.value.create
     }
   }
 
